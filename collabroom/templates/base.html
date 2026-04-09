@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title or "CollabRoom" }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <a class="brand" href="{{ url_for('rooms.rooms') }}">
+        <img class="brand__logo" src="{{ url_for('static', filename='img/collaboration_logo.png') }}" alt="" />
+        <span class="brand__text">CollabRoom</span>
+      </a>
+      <nav class="nav">
+        {% if current_user.is_authenticated %}
+          <span class="nav__user">{{ current_user.display_name }}</span>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="nav__logout">
+            <button class="btn btn--ghost" type="submit">Se déconnecter</button>
+          </form>
+        {% else %}
+          <a class="btn btn--ghost" href="{{ url_for('auth.login') }}">Connexion</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash">
+          {% for category, message in messages %}
+            <div class="flash__item flash__item--{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>Projet Cloud Computing — Scalabilité & Haute disponibilité</span>
+    </div>
+  </footer>
+</body>
+</html>

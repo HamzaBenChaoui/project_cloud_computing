@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="grid grid--2">
+  <section class="card">
+    <div class="page-title">
+      <img class="page-title__icon" src="{{ url_for('static', filename='img/session.png') }}" alt="" />
+      <div>
+        <h1>Mes rooms</h1>
+        <p class="muted">Crée une room ou rejoins avec un code d’invitation.</p>
+      </div>
+    </div>
+
+    {% if memberships %}
+      <div class="roomlist">
+        {% for m in memberships %}
+          <a class="roomlist__item" href="{{ url_for('rooms.room', room_id=m.room.id) }}">
+            <div class="roomlist__title">
+              <img class="roomlist__icon" src="{{ url_for('static', filename='img/session.png') }}" alt="" />
+              <span>{{ m.room.name }}</span>
+            </div>
+            <div class="roomlist__meta">
+              <span class="pill">{{ m.role }}</span>
+              <span class="muted">Code: <strong>{{ m.room.invite_code }}</strong></span>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">Aucune room pour l’instant.</div>
+    {% endif %}
+  </section>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card-title-row">
+        <img class="card-title-row__icon" src="{{ url_for('static', filename='img/creer.png') }}" alt="" />
+        <h2>Créer une room</h2>
+      </div>
+      <form class="form" method="post" action="{{ url_for('rooms.create_room') }}">
+        <label>Nom</label>
+        <input name="name" type="text" placeholder="ex: Projet Cloud" required />
+        <button class="btn btn--primary" type="submit">Créer</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-title-row">
+        <img class="card-title-row__icon" src="{{ url_for('static', filename='img/rejoindre.png') }}" alt="" />
+        <h2>Rejoindre une room</h2>
+      </div>
+      <form class="form" method="post" action="{{ url_for('rooms.join_room') }}">
+        <label>Code d’invitation</label>
+        <input name="invite_code" type="text" placeholder="ex: 8H3K9P2Q" required />
+        <button class="btn" type="submit">Rejoindre</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}

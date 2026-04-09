@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="room-page">
+  <div class="room-underlay" id="roomUnderlay">
+  <div class="room-header">
+    <div class="room-title">
+      <img class="icon" src="{{ url_for('static', filename='img/chat.png') }}" alt="" />
+      <div>
+        <h1>{{ room.name }}</h1>
+        <div class="muted">Code d’invitation : <strong>{{ room.invite_code }}</strong></div>
+      </div>
+    </div>
+    <a class="btn btn--ghost" href="{{ url_for('rooms.rooms') }}">Retour</a>
+  </div>
+
+  <div class="tabs">
+    <a class="tab" href="#chat"><img class="tab__icon" src="{{ url_for('static', filename='img/chat.png') }}" alt="" />Chat</a>
+    <a class="tab" href="#" data-open-panel="notes"><img class="tab__icon" src="{{ url_for('static', filename='img/note.png') }}" alt="" />Notes</a>
+    <a class="tab" href="#" data-open-panel="checklist"><img class="tab__icon" src="{{ url_for('static', filename='img/check_list.png') }}" alt="" />Checklist</a>
+    <a class="tab" href="#" data-open-panel="docs"><img class="tab__icon" src="{{ url_for('static', filename='img/pdf.png') }}" alt="" />Documents</a>
+  </div>
+
+  <div class="left-fabs" aria-label="Outils de room">
+    <button class="left-fab" type="button" data-open-panel="notes" data-tooltip="Notes" title="Notes" aria-label="Ouvrir notes">
+      <img src="{{ url_for('static', filename='img/note.png') }}" alt="" />
+    </button>
+    <button class="left-fab" type="button" data-open-panel="checklist" data-tooltip="Checklist" title="Checklist" aria-label="Ouvrir checklist">
+      <img src="{{ url_for('static', filename='img/check_list.png') }}" alt="" />
+    </button>
+    <button class="left-fab" type="button" data-open-panel="docs" data-tooltip="Fichier PDF" title="Documents" aria-label="Ouvrir documents">
+      <img src="{{ url_for('static', filename='img/pdf.png') }}" alt="" />
+    </button>
+    {% if is_president %}
+      <button class="left-fab" id="clearChatFab" type="button" data-tooltip="Nettoyer le chat" title="Nettoyer le chat" aria-label="Nettoyer le chat">
+        <img src="{{ url_for('static', filename='img/nettoyage.png') }}" alt="" />
+      </button>
+    {% endif %}
+    <button class="left-fab left-fab--ia" id="aiFab" type="button" data-tooltip="IA" title="Assistant IA" aria-label="Ouvrir l'assistant IA">
+      <img src="{{ url_for('static', filename='animation/ia.gif') }}" alt="" />
+    </button>
+  </div>
+
+  <div class="grid room-main">
+    <section class="card" id="chat">
+      <div class="card__header">
+        <h2>Chat</h2>
+        <div class="chat-actions">
+          <div class="muted small"><span class="status-dot"></span> Synchronisation active · <span id="mentionsMe">Mentions : 0</span></div>
+        </div>
+      </div>
+
+      <div class="chat chat--with-composer" id="chatBox">
+        {% for m in messages %}
+          {% set is_ai = m.content.startswith('[IA]') %}
+          <div class="msg {{ 'msg--me' if m.user_id == current_user.id else '' }}" data-id="{{ m.id }}" data-created-at="{{ m.created_at.isoformat() }}Z">
+            <div class="msg__profile" aria-label="Profil">
+              <div class="msg__avatar" aria-hidden="true">{{ 'IA' if is_ai else ((m.user.display_name[:1] if m.user and m.user.display_name else '?')|upper) }}</div>
+              <div class="msg__pname">{{ 'IA' if is_ai else (m.user.display_name if m.user else 'Utilisateur') }}</div>
+            </div>
+            <div class="msg__content">
+              <div class="msg__bubble">{{ m.content }}</div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <p class="muted small">Mises à jour automatiques via polling (REST).</p>
+    </section>
+
+    <section class="card" id="members">
+        <div class="card__header">
+          <h2>Membres</h2>
+          <div class="muted small" id="onlineCount">En ligne : 0</div>
+        </div>
+        <div class="memberlist" id="memberList">
+          {% for i in range(0, 5) %}
+            {% set m = member_slots[i] %}
+            <div class="member" data-user-id="{{ m.user_id if m else '' }}" data-slot="{{ i }}">
+              <div class="avatar">{{ ((m.user.display_name[:1] if m else '?') or '?')|upper }}</div>
+              <div class="member__main">
+                <div class="member__top">
+                  <div class="member__name">{{ m.user.display_name if m else ( 'Président (non assigné)' if i == 0 else ('Slot ' ~ i ~ ' (libre)')) }}</div>
+                  <div class="pill pill--role">
+                    <img class="roleicon" src="{{ url_for('static', filename=('img/president.png' if i == 0 else 'img/noramal_member.png')) }}" alt="" />
+                    <span>{{ 'Président' if i == 0 else ('Membre ' ~ i) }}</span>
+                  </div>
+                </div>
+                <div class="member__meta muted small">{{ 'Statut…' if m else 'En attente' }}</div>
+              </div>
+              <div class="presence" title="Présence">
+                <span class="presence__dot"></span>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="muted small">Le statut se met à jour automatiquement.</p>
+      </section>
+  </div>
+
+  <div class="composer" id="composer">
+    <div class="composer__inner">
+      <img class="composer__icon" src="{{ url_for('static', filename='img/profile.png') }}" alt="" />
+      <input id="chatInput" class="composer__input" type="text" placeholder="Écrire un message…" autocomplete="off" />
+      <button class="btn btn--primary composer__send" id="chatSend" type="button">
+        <span class="btn__label">Envoyer</span>
+        <span class="btn__dots" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
+    </div>
+    <div class="mention-picker" id="mentionPicker" hidden></div>
+  </div>
+
+  </div> {# /room-underlay #}
+
+  <div class="panel-backdrop" id="panelBackdrop" hidden></div>
+
+  <aside class="tool-panel" id="panelNotes" aria-label="Notes" hidden>
+    <div class="tool-panel__header">
+      <div class="tool-panel__title"><img class="tool-panel__icon" src="{{ url_for('static', filename='img/note.png') }}" alt="" />Notes</div>
+      <button class="btn btn--ghost" type="button" data-close-panel>Fermer</button>
+    </div>
+    <div class="tool-panel__body">
+      <div class="notes">
+        <div class="notes__preview">{{ notes_html|safe }}</div>
+        <form method="post" action="{{ url_for('rooms.update_notes', room_id=room.id) }}" class="form">
+          <label>Éditer</label>
+          <textarea name="notes_md" rows="9" placeholder="# Notes…">{{ room.notes_md }}</textarea>
+          <button class="btn" type="submit">Enregistrer</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="tool-panel" id="panelChecklist" aria-label="Checklist" hidden>
+    <div class="tool-panel__header">
+      <div class="tool-panel__title"><img class="tool-panel__icon" src="{{ url_for('static', filename='img/check_list.png') }}" alt="" />Checklist</div>
+      <button class="btn btn--ghost" type="button" data-close-panel>Fermer</button>
+    </div>
+    <div class="tool-panel__body">
+      <div class="checklist" id="checklistBox">
+        {% for item in checklist %}
+          <div class="check" data-id="{{ item.id }}">
+            <button class="check__toggle {{ 'is-done' if item.done else '' }}" type="button">✓</button>
+            <div class="check__title {{ 'is-done' if item.done else '' }}">{{ item.title }}</div>
+            <button class="check__del" type="button">Supprimer</button>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="row">
+        <input id="checklistInput" type="text" placeholder="Nouvelle tâche…" />
+        <button class="btn" id="checklistAdd">Ajouter</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="tool-panel" id="panelDocs" aria-label="Documents" hidden>
+    <div class="tool-panel__header">
+      <div class="tool-panel__title"><img class="tool-panel__icon" src="{{ url_for('static', filename='img/pdf.png') }}" alt="" />Documents</div>
+      <button class="btn btn--ghost" type="button" data-close-panel>Fermer</button>
+    </div>
+    <div class="tool-panel__body">
+      <form class="form" method="post" action="{{ url_for('rooms.upload_doc', room_id=room.id) }}" enctype="multipart/form-data">
+        <label>Uploader un document</label>
+        <input name="file" type="file" accept=".pdf,.txt,.md,.doc,.docx" />
+        <button class="btn" type="submit">Uploader</button>
+      </form>
+
+      <div class="doclist">
+        {% for d in documents %}
+          <div class="doclist__item" data-doc-id="{{ d.id }}" data-mime="{{ d.mime_type }}" data-filename="{{ d.filename }}">
+            <div class="doclist__left">
+              <img class="doclist__icon" src="{{ url_for('static', filename='img/pdf.png') }}" alt="" />
+              <div class="doclist__title">{{ d.filename }}</div>
+            </div>
+            <div class="doclist__right">
+              <div class="doclist__meta muted">{{ (d.size_bytes/1024)|round(1) }} KB</div>
+              <div class="doclist__actions">
+                <button class="btn btn--ghost" type="button" data-action="view">Voir</button>
+                <a class="btn btn--ghost" href="{{ url_for('rooms.download_doc', doc_id=d.id) }}">Télécharger</a>
+              </div>
+            </div>
+          </div>
+        {% else %}
+          <div class="empty">Aucun document pour l’instant.</div>
+        {% endfor %}
+      </div>
+
+      <div class="docviewer" id="docViewer" hidden>
+        <div class="docviewer__header">
+          <div class="docviewer__title" id="docViewerTitle">Document</div>
+          <button class="btn btn--ghost" type="button" id="docViewerClose">Fermer</button>
+        </div>
+        <iframe class="docviewer__frame" id="docViewerFrame" title="Prévisualisation" loading="lazy"></iframe>
+      </div>
+
+      <p class="muted small">En cloud : S3 + URLs signées.</p>
+    </div>
+  </aside>
+
+  <aside class="ai-panel" id="aiPanel" aria-label="Assistant IA" hidden>
+    <div class="ai-panel__header">
+      <div class="ai-panel__title">Que vous voulez aujourd’hui ? <span class="ai-panel__user">{{ current_user.display_name }}</span></div>
+      <button class="btn btn--ghost" type="button" id="aiClose">Fermer</button>
+    </div>
+    <div class="ai-panel__body">
+      <div class="ai-panel__hero" aria-hidden="true">
+        <img src="{{ url_for('static', filename='animation/ia.gif') }}" alt="" />
+      </div>
+      <label class="ai-panel__label">Prompt</label>
+      <textarea id="aiPrompt" rows="6" placeholder="Ex: résume la discussion, propose un plan, explique les décisions…"></textarea>
+      <div class="ai-panel__actions">
+        <button class="btn btn--primary ai-panel__send" type="button" id="aiSend">Envoyer</button>
+      </div>
+      <div class="muted small" id="aiHint">L’IA utilise le contexte du chat.</div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  window.ROOM_ID = {{ room.id }};
+  window.CURRENT_USER_DISPLAY_NAME = {{ current_user.display_name|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/room.js') }}"></script>
+{% endblock %}
