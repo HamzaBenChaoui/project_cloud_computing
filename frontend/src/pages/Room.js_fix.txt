@@ -1,0 +1,21 @@
+    alignItems:'center', justifyContent:'center'
+  }}>
+    <button
+      style={{ alignSelf:'flex-end', marginRight:'5%',
+        marginBottom:'8px', color:'#fff', background:'none',
+        border:'none', fontSize:'18px', cursor:'pointer' }}
+      onClick={() => setPdfViewerUrl(null)}
+    >✕ Fermer</button>
+    <iframe
+      src={pdfViewerUrl}
+      title="PDF Viewer"
+      style={{ width:'90%', height:'85vh',
+        borderRadius:'8px', border:'none' }}
+    />
+  </div>
+)}
+    </Layout>
+  );
+};
+
+export default Room;
